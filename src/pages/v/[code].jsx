@@ -5,22 +5,41 @@ import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import QRCameraScanner from '../../components/QRCameraScanner';
 import { useLanguage } from '../../context/LanguageContext';
-import { 
-  ShieldCheck, 
-  AlertTriangle, 
-  XCircle, 
-  Calendar, 
-  Hash, 
-  FlaskConical, 
-  CheckCircle2, 
-  FileText, 
-  MapPin, 
+import {
+  ShieldCheck,
+  AlertTriangle,
+  XCircle,
+  FlaskConical,
+  FileText,
   ArrowLeft,
   RefreshCw,
   Clock,
-  Sparkles,
-  Camera
+  Camera,
+  CheckCircle2,
+  Download,
+  ExternalLink
 } from 'lucide-react';
+
+const COA_BY_PRODUCT = {
+  'ghk-cu-100-mg': {
+    reportNo: 'PTL278005',
+    lab: 'Peptiloom · Peptide Reports',
+    receivedDate: '26/10/2026',
+    reportedDate: '29/10/2026',
+    sku: 'CU100',
+    labBatch: 'LOT-5LXO-01',
+    purity: '99.78% (HPLC-UV)',
+    netContent: '102.52 mg',
+    appearance: 'Pó Liofilizado Azul (Blue Lyophilized Powder)',
+    identity: 'Confirmado · GHK-Cu (LC-MS)',
+    massPeaks: '[M+2H]²⁺ 171.100 · [M+H]⁺ 341.000',
+    fentanyl: 'Não Detectado (No Fentanyl Detected)',
+    approval: 'Evan Brooks',
+    method: 'HPLC com detecção UV acoplado à espectrometria de massas (LC-MS / LCMS/MS).',
+    pdfUrl: '/docs/coa-ghk-cu-100mg.pdf',
+    pdfFilename: 'COA-GHK-Cu-100mg-PTL278005.pdf'
+  }
+};
 
 export default function VerificationPage() {
   const router = useRouter();
@@ -72,8 +91,19 @@ export default function VerificationPage() {
     }
   };
 
+  const getCoaData = (product) => {
+    if (!product) return null;
+    const id = (product.id || '').toLowerCase();
+    const name = (product.name || '').toUpperCase();
+    if (COA_BY_PRODUCT[id]) return COA_BY_PRODUCT[id];
+    if (name.includes('GHK') && name.includes('100')) return COA_BY_PRODUCT['ghk-cu-100-mg'];
+    return null;
+  };
+
+  const coa = getCoaData(data?.product);
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
       <Head>
         <title>
           {data?.product?.name ? `${data.product.name} | Verificação PSL LABS` : 'Verificação de Autenticidade | PSL LABS'}
@@ -82,21 +112,22 @@ export default function VerificationPage() {
 
       <Navbar />
 
-      <main className="flex-grow py-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full">
-        
-        {/* Top Navigation Row */}
-        <div className="flex items-center justify-between mb-8">
+      <main className="flex-grow py-10 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full">
+
+        <div className="flex items-center justify-between mb-6">
           <button
+            type="button"
             onClick={() => router.push('/')}
-            className="inline-flex items-center gap-2 text-xs text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 transition cursor-pointer font-medium"
+            className="inline-flex items-center gap-2 text-xs text-slate-600 hover:text-[#145C46] dark:text-slate-400 dark:hover:text-emerald-400 transition cursor-pointer font-semibold"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Voltar ao Início</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setIsCameraOpen(true)}
-            className="inline-flex items-center gap-1.5 text-xs bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-emerald-600 dark:text-emerald-400 border border-slate-200 dark:border-emerald-500/30 px-3 py-1.5 rounded-xl transition cursor-pointer shadow-sm"
+            className="inline-flex items-center gap-1.5 text-xs bg-white dark:bg-slate-900 hover:bg-slate-50 text-sky-700 dark:text-sky-400 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer"
           >
             <Camera className="w-3.5 h-3.5" />
             <span>Escanear Outro QR</span>
@@ -104,110 +135,124 @@ export default function VerificationPage() {
         </div>
 
         {loading ? (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-12 text-center shadow-xl">
-            <RefreshCw className="w-10 h-10 text-emerald-600 dark:text-emerald-400 animate-spin mx-auto mb-4" />
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Consultando Banco Criptográfico...</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">Verificando chaves de segurança da PSL LABS Paraguai</p>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center shadow-xs">
+            <RefreshCw className="w-9 h-9 text-[#145C46] animate-spin mx-auto mb-4" />
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1">Consultando Autenticidade...</h2>
+            <p className="text-sm text-slate-500">Verificando lote oficial PSL LABS</p>
           </div>
         ) : error || !data?.found ? (
-          /* INVALID CODE CARD */
-          <div className="bg-white dark:bg-slate-900 border border-red-300 dark:border-red-500/50 rounded-3xl p-8 sm:p-12 text-center shadow-xl shadow-red-500/10 dark:shadow-red-950/40 relative overflow-hidden">
-            <div className="w-20 h-20 rounded-2xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 flex items-center justify-center text-red-500 dark:text-red-400 mx-auto mb-6">
-              <XCircle className="w-10 h-10" />
+          /* ESTADO VERMELHO: CÓDIGO INVÁLIDO */
+          <div className="bg-white dark:bg-slate-900 border-2 border-red-500 rounded-2xl overflow-hidden shadow-sm">
+            <div className="bg-red-600 text-white px-6 py-3 flex items-center justify-between text-xs font-bold uppercase tracking-wider">
+              <span className="flex items-center gap-2">
+                <XCircle className="w-4 h-4" />
+                Código Não Reconhecido
+              </span>
+              <span>Status: Inválido</span>
             </div>
 
-            <span className="bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-700/60 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider inline-block mb-3">
-              Alerta de Segurança
-            </span>
+            <div className="p-8 sm:p-10 text-center">
+              <div className="w-16 h-16 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-center text-red-600 mx-auto mb-5">
+                <XCircle className="w-9 h-9" />
+              </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mb-3">
-              {t.status.invalidTitle}
-            </h1>
-            <p className="text-slate-600 dark:text-slate-300 max-w-lg mx-auto mb-6 text-sm sm:text-base">
-              {t.status.invalidSub}
-            </p>
+              <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white mb-2">
+                {t.status.invalidTitle}
+              </h1>
+              <p className="text-slate-600 dark:text-slate-300 max-w-lg mx-auto mb-5 text-sm">
+                {t.status.invalidSub}
+              </p>
 
-            <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-2xl p-5 max-w-lg mx-auto text-xs text-red-800 dark:text-red-300 leading-relaxed mb-8">
-              {t.status.invalidAlert}
+              <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl p-4 max-w-lg mx-auto text-xs text-red-800 dark:text-red-300 leading-relaxed mb-6">
+                {t.status.invalidAlert}
+              </div>
+
+              <div className="text-xs text-slate-500 font-mono mb-6">
+                Código consultado: <strong className="text-red-600">{code}</strong>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => router.push('/')}
+                className="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-6 py-3 rounded-xl text-xs transition cursor-pointer"
+              >
+                Verificar Outro Código
+              </button>
             </div>
-
-            <div className="text-xs text-slate-500 dark:text-slate-400 font-mono mb-6">
-              Código consultado: <span className="text-red-600 dark:text-red-400 font-bold">{code}</span>
-            </div>
-
-            <button
-              onClick={() => router.push('/')}
-              className="bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold px-6 py-3 rounded-xl text-xs uppercase tracking-wider transition cursor-pointer"
-            >
-              Tentar Outro Código
-            </button>
           </div>
         ) : (
-          /* VALID CODE RESULT */
           <div className="space-y-6">
-            
-            {/* Main Status Header Card */}
+
             {data.scanCount === 1 ? (
-              /* ORIGINAL FIRST SCAN */
-              <div className="bg-gradient-to-br from-emerald-50 via-white to-white dark:from-emerald-950/90 dark:via-slate-900 dark:to-slate-900 border border-emerald-300 dark:border-emerald-500/60 rounded-3xl p-8 sm:p-10 shadow-xl shadow-emerald-500/5 dark:shadow-emerald-950/50 relative overflow-hidden">
-                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
-                  <div className="w-20 h-20 rounded-2xl bg-emerald-100 dark:bg-emerald-500/20 border border-emerald-300 dark:border-emerald-400/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0 shadow-lg shadow-emerald-500/10">
-                    <ShieldCheck className="w-12 h-12" />
+              /* ESTADO VERDE: ORIGINAL (1ª CONSULTA) */
+              <div className="bg-white dark:bg-slate-900 border-2 border-emerald-500 rounded-2xl overflow-hidden shadow-sm">
+                <div className="bg-[#145C46] text-white px-6 py-3 flex items-center justify-between text-xs font-bold uppercase tracking-wider">
+                  <span className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4" />
+                    Produto Original Confirmado
+                  </span>
+                  <span>1ª Consulta</span>
+                </div>
+
+                <div className="p-6 sm:p-8 flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
+                  <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+                    <ShieldCheck className="w-9 h-9" />
                   </div>
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 border border-emerald-300 dark:border-emerald-400/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold uppercase tracking-wider mb-2">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>{t.status.firstScanNotice}</span>
-                    </div>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mb-2">
+                  <div className="flex-grow">
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold mb-2">
+                      {t.status.firstScanNotice}
+                    </span>
+                    <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white mb-2">
                       {t.status.authenticTitle}
                     </h1>
                     <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
                       {t.status.authenticSub}
                     </p>
-                    <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-800/80 pt-4">
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs text-slate-600 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-3">
                       <div className="flex items-center gap-1.5">
-                        <Clock className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        <Clock className="w-4 h-4 text-emerald-600" />
                         <span>{t.status.firstScanAt}: <strong className="text-slate-900 dark:text-white">{formatDate(data.firstScannedAt)}</strong></span>
                       </div>
-                      <div className="flex items-center gap-1.5 bg-emerald-100 dark:bg-emerald-900/40 border border-emerald-300 dark:border-emerald-700/60 text-emerald-800 dark:text-emerald-300 px-2.5 py-0.5 rounded-full font-bold">
-                        <span>{t.status.scanCounter}: 1</span>
-                      </div>
+                      <span className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-2.5 py-0.5 rounded-full font-bold">
+                        {t.status.scanCounter}: 1
+                      </span>
                     </div>
                   </div>
                 </div>
               </div>
             ) : (
-              /* WARNING: SCANNED MULTIPLE TIMES */
-              <div className="bg-gradient-to-br from-amber-50 via-white to-white dark:from-amber-950/90 dark:via-slate-900 dark:to-slate-900 border border-amber-300 dark:border-amber-500/60 rounded-3xl p-8 sm:p-10 shadow-xl shadow-amber-500/5 dark:shadow-amber-950/50 relative overflow-hidden">
-                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
-                  <div className="w-20 h-20 rounded-2xl bg-amber-100 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-400/50 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0 shadow-lg shadow-amber-500/10 animate-pulse">
-                    <AlertTriangle className="w-12 h-12" />
+              /* ESTADO AMARELO/ÂMBAR: CONSULTAS MÚLTIPLAS */
+              <div className="bg-white dark:bg-slate-900 border-2 border-amber-500 rounded-2xl overflow-hidden shadow-sm">
+                <div className="bg-amber-500 text-white px-6 py-3 flex items-center justify-between text-xs font-bold uppercase tracking-wider">
+                  <span className="flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4" />
+                    Atenção: Código Já Consultado
+                  </span>
+                  <span>{data.scanCount} Consultas</span>
+                </div>
+
+                <div className="p-6 sm:p-8 flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
+                  <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
+                    <AlertTriangle className="w-9 h-9" />
                   </div>
                   <div className="flex-grow">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-400/40 text-amber-800 dark:text-amber-300 text-xs font-bold uppercase tracking-wider mb-2">
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                      <span>Alerta de Consultas Múltiplas ({data.scanCount}x)</span>
-                    </div>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mb-2">
+                    <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white mb-2">
                       {t.status.warningTitle}
                     </h1>
                     <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
                       {t.status.warningSub}
                     </p>
-                    
-                    <div className="bg-amber-100 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800/70 rounded-xl p-4 text-xs text-amber-900 dark:text-amber-200 leading-relaxed mb-4">
+                    <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl p-3.5 text-xs text-amber-900 dark:text-amber-200 leading-relaxed mb-4">
                       {t.status.warningAlert}
                     </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-800 pt-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-500 border-t border-slate-100 dark:border-slate-800 pt-3">
                       <div>
-                        {t.status.firstScanAt}: <br />
-                        <strong className="text-slate-800 dark:text-slate-200 font-mono">{formatDate(data.firstScannedAt)}</strong>
+                        {t.status.firstScanAt}:{' '}
+                        <strong className="text-slate-900 dark:text-white font-mono">{formatDate(data.firstScannedAt)}</strong>
                       </div>
                       <div>
-                        {t.status.lastScanAt}: <br />
-                        <strong className="text-amber-600 dark:text-amber-400 font-mono">{formatDate(data.lastScannedAt)}</strong>
+                        {t.status.lastScanAt}:{' '}
+                        <strong className="text-amber-700 dark:text-amber-400 font-mono">{formatDate(data.lastScannedAt)}</strong>
                       </div>
                     </div>
                   </div>
@@ -215,133 +260,189 @@ export default function VerificationPage() {
               </div>
             )}
 
-            {/* Product Details Card */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl">
-              <div className="flex flex-col sm:flex-row gap-6 items-center sm:items-start mb-8">
+            {/* Ficha Limpa do Produto */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs">
+              <div className="flex items-center justify-between pb-4 mb-6 border-b border-slate-100 dark:border-slate-800">
                 <img
-                  src={data.product?.image || "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=400&q=80"}
+                  src="/brand/psl-labs-premium-synthesis-line.png"
+                  alt="PSL LABS"
+                  className="h-7 w-auto dark:hidden"
+                />
+                <img
+                  src="/brand/psl-labs-premium-synthesis-line-white.png"
+                  alt="PSL LABS"
+                  className="h-7 w-auto hidden dark:block"
+                />
+                <span className="text-xs font-mono text-slate-400">Registro Oficial PSL LABS</span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-6 items-center sm:items-start mb-6">
+                <img
+                  src={data.product?.image || '/brand/psl-labs-premium-synthesis-line.png'}
                   alt={data.product?.name}
-                  className="w-28 h-28 object-cover rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-950 shrink-0"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = '/brand/psl-labs-premium-synthesis-line.png';
+                  }}
+                  className="w-24 h-24 object-contain rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 p-2 shrink-0"
                 />
                 <div className="text-center sm:text-left">
-                  <div className="text-xs text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wider mb-1">
-                    {data.product?.category || "Peptídeo Bioativo"}
-                  </div>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mb-1">
-                    {data.product?.name || "GHK CU 50 MG"}
+                  <span className="text-xs text-[#145C46] dark:text-emerald-400 font-semibold uppercase tracking-wider block mb-1">
+                    {data.product?.category || 'Peptídeo Bioativo'}
+                  </span>
+                  <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white mb-1">
+                    {data.product?.name || 'GHK CU'}
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-mono mb-3">
+                  <p className="text-xs text-slate-500 font-mono mb-2">
                     {data.product?.chemicalName}
                   </p>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
                     {lang === 'py' ? data.product?.description_py : data.product?.description_pt}
                   </p>
                 </div>
               </div>
 
-              {/* Technical Specifications Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 border-t border-slate-200 dark:border-slate-800 pt-6">
-                
-                <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800/80">
-                  <div className="text-[11px] text-slate-500 uppercase tracking-wider mb-1">
-                    {t.status.codeLabel}
-                  </div>
-                  <div className="text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400 break-all">
-                    {data.code}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 border-t border-slate-100 dark:border-slate-800 pt-5">
+                <div className="bg-[#F8FAFC] dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                  <div className="text-[11px] text-slate-500 mb-0.5">{t.status.codeLabel}</div>
+                  <div className="text-sm font-mono font-bold text-[#145C46] dark:text-emerald-400 break-all">{data.code}</div>
+                </div>
+                <div className="bg-[#F8FAFC] dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                  <div className="text-[11px] text-slate-500 mb-0.5">{t.status.batchLabel}</div>
+                  <div className="text-sm font-mono font-bold text-slate-900 dark:text-white">{data.batchNumber}</div>
+                </div>
+                <div className="bg-[#F8FAFC] dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                  <div className="text-[11px] text-slate-500 mb-0.5">{t.status.purityLabel}</div>
+                  <div className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                    {coa ? coa.purity : (data.product?.purity || '99.4% (HPLC)')}
                   </div>
                 </div>
-
-                <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800/80">
-                  <div className="text-[11px] text-slate-500 uppercase tracking-wider mb-1">
-                    {t.status.batchLabel}
-                  </div>
-                  <div className="text-sm font-mono font-bold text-slate-900 dark:text-white">
-                    {data.batchNumber}
-                  </div>
+                <div className="bg-[#F8FAFC] dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                  <div className="text-[11px] text-slate-500 mb-0.5">{t.status.mfgLabel}</div>
+                  <div className="text-sm font-semibold text-slate-800 dark:text-slate-200">{data.mfgDate}</div>
                 </div>
-
-                <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800/80">
-                  <div className="text-[11px] text-slate-500 uppercase tracking-wider mb-1">
-                    {t.status.purityLabel}
-                  </div>
-                  <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                    {data.product?.purity || '99.4% (HPLC)'}
-                  </div>
+                <div className="bg-[#F8FAFC] dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                  <div className="text-[11px] text-slate-500 mb-0.5">{t.status.expLabel}</div>
+                  <div className="text-sm font-semibold text-slate-800 dark:text-slate-200">{data.expDate}</div>
                 </div>
-
-                <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800/80">
-                  <div className="text-[11px] text-slate-500 uppercase tracking-wider mb-1">
-                    {t.status.mfgLabel}
-                  </div>
-                  <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                    {data.mfgDate}
-                  </div>
-                </div>
-
-                <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800/80">
-                  <div className="text-[11px] text-slate-500 uppercase tracking-wider mb-1">
-                    {t.status.expLabel}
-                  </div>
-                  <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                    {data.expDate}
-                  </div>
-                </div>
-
-                <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800/80">
-                  <div className="text-[11px] text-slate-500 uppercase tracking-wider mb-1">
-                    {t.status.originLabel}
-                  </div>
-                  <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <span>🇵🇾</span>
-                    <span>{t.status.originVal}</span>
-                  </div>
-                </div>
-
-              </div>
-
-              {/* Storage Instructions */}
-              <div className="mt-6 p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex items-start gap-3 text-xs text-slate-600 dark:text-slate-400">
-                <FlaskConical className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                <div>
-                  <strong className="text-slate-900 dark:text-slate-200 block mb-0.5">{t.status.storageLabel}:</strong>
-                  <span>{lang === 'py' ? data.product?.storage_py : data.product?.storage_pt}</span>
+                <div className="bg-[#F8FAFC] dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                  <div className="text-[11px] text-slate-500 mb-0.5">{t.status.originLabel}</div>
+                  <div className="text-sm font-semibold text-slate-900 dark:text-white">🇵🇾 {t.status.originVal}</div>
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
-                <a
-                  href="#coa"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    alert("Certificado de Análise Laboratorial (COA) autenticado com grau farmacêutico 99.4% HPLC.");
-                  }}
-                  className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 transition"
-                >
-                  <FileText className="w-4 h-4" />
-                  <span>{t.status.viewCOA}</span>
-                </a>
+              {(data.product?.storage_pt || data.product?.storage_py) && (
+                <div className="mt-5 p-4 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900 flex items-start gap-3 text-xs text-slate-700 dark:text-slate-300">
+                  <FlaskConical className="w-5 h-5 text-sky-700 dark:text-sky-400 shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="text-slate-900 dark:text-white block mb-0.5">{t.status.storageLabel}:</strong>
+                    <span>{lang === 'py' ? data.product?.storage_py : data.product?.storage_pt}</span>
+                  </div>
+                </div>
+              )}
 
-                <div className="flex items-center gap-4">
-                  <button
-                    onClick={() => setIsCameraOpen(true)}
-                    className="inline-flex items-center gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-xl transition cursor-pointer shadow-sm"
+              {/* SEÇÃO DO LAUDO COA LABORATORIAL + DOWNLOAD */}
+              {coa && (
+                <div className="mt-6 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 p-5 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-200/80 dark:border-emerald-800/60 pb-3.5">
+                    <div>
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#145C46] dark:text-emerald-400 block">
+                        Certificado de Análise Laboratorial (CoA)
+                      </span>
+                      <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                        {coa.lab} · Relatório {coa.reportNo}
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Recebido: {coa.receivedDate} • Emitido: {coa.reportedDate} • SKU: {coa.sku} • Lote Lab: {coa.labBatch}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <a
+                        href={coa.pdfUrl}
+                        download={coa.pdfFilename}
+                        className="inline-flex items-center gap-2 bg-[#145C46] hover:bg-[#0f4a38] text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition shadow-xs"
+                      >
+                        <Download className="w-4 h-4" />
+                        <span>Baixar Laudo CoA (PDF)</span>
+                      </a>
+                      <a
+                        href={coa.pdfUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 bg-white dark:bg-slate-900 hover:bg-slate-50 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-semibold text-xs px-3 py-2.5 rounded-xl transition"
+                        title="Abrir PDF em nova aba"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Abrir</span>
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                    <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                      <span className="text-[11px] text-slate-500 block">Pureza (HPLC-UV)</span>
+                      <strong className="text-sm text-[#145C46] dark:text-emerald-400">{coa.purity}</strong>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                      <span className="text-[11px] text-slate-500 block">Conteúdo Líquido</span>
+                      <strong className="text-sm text-[#145C46] dark:text-emerald-400">{coa.netContent}</strong>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                      <span className="text-[11px] text-slate-500 block">Fentanil</span>
+                      <strong className="text-xs text-slate-900 dark:text-white">{coa.fentanyl}</strong>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                      <span className="text-[11px] text-slate-500 block">Identidade (LC-MS)</span>
+                      <strong className="text-xs text-slate-900 dark:text-white">{coa.identity}</strong>
+                      <span className="text-[10px] font-mono text-slate-500 block mt-0.5">{coa.massPeaks}</span>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                      <span className="text-[11px] text-slate-500 block">Aparência</span>
+                      <strong className="text-xs text-slate-900 dark:text-white">{coa.appearance}</strong>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                      <span className="text-[11px] text-slate-500 block">Aprovação Interna</span>
+                      <strong className="text-xs text-slate-900 dark:text-white">{coa.approval}</strong>
+                    </div>
+                  </div>
+
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Método: {coa.method}
+                  </p>
+                </div>
+              )}
+
+              <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+                {coa ? (
+                  <a
+                    href={coa.pdfUrl}
+                    download={coa.pdfFilename}
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-[#145C46] dark:text-emerald-400 hover:underline"
                   >
-                    <Camera className="w-3.5 h-3.5" />
-                    <span>Escanear Outro Produto</span>
-                  </button>
-                  <div className="text-xs text-slate-500 hidden sm:block">
-                    Fabricante: <strong>PSL LABS Paraguay S.A.</strong>
-                  </div>
-                </div>
+                    <FileText className="w-4 h-4" />
+                    <span>Baixar Laudo CoA ({coa.reportNo})</span>
+                  </a>
+                ) : (
+                  <span className="inline-flex items-center gap-2 text-xs text-slate-500">
+                    <FileText className="w-4 h-4" />
+                    <span>Laudo analítico validado para o lote {data.batchNumber}</span>
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setIsCameraOpen(true)}
+                  className="inline-flex items-center gap-1.5 text-xs bg-sky-600 hover:bg-sky-700 text-white font-semibold px-4 py-2 rounded-xl transition cursor-pointer"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>Escanear Outro Produto</span>
+                </button>
               </div>
-
             </div>
-
           </div>
         )}
 
-        {/* Camera Scanner Modal */}
         <QRCameraScanner
           isOpen={isCameraOpen}
           onClose={() => setIsCameraOpen(false)}

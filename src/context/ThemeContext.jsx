@@ -3,28 +3,28 @@ import { createContext, useContext, useState, useEffect } from 'react';
 const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState('dark');
+  const [theme, setTheme] = useState('light');
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-    const saved = localStorage.getItem('psl_theme');
+    const saved = localStorage.getItem('psl_theme_v2');
     if (saved === 'light' || saved === 'dark') {
       setTheme(saved);
       document.documentElement.classList.remove('light', 'dark');
       document.documentElement.classList.add(saved);
     } else {
-      // Default to dark mode for PSL LABS
-      setTheme('dark');
+      // Clean light mode as default for PSL LABS
+      setTheme('light');
       document.documentElement.classList.remove('light', 'dark');
-      document.documentElement.classList.add('dark');
+      document.documentElement.classList.add('light');
     }
   }, []);
 
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
-    localStorage.setItem('psl_theme', next);
+    localStorage.setItem('psl_theme_v2', next);
     document.documentElement.classList.remove('light', 'dark');
     document.documentElement.classList.add(next);
   };

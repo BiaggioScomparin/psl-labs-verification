@@ -609,14 +609,24 @@ export async function generateBatchCodes(batchId, quantity = 65) {
   if (!batch) throw new Error("Batch not found: " + batchId);
 
   const product = await getProductById(batch.productId);
-  const prefix = product && (product.name || '').includes("GHK") ? "GHK50" : "PSL";
+  const pName = (product?.name || '').toUpperCase();
+  const prefix = pName.includes("GHK") ? (pName.includes("100") ? "GHK100" : "GHK50") : "PSL";
 
   const generatedList = [];
   const recordsToInsert = [];
+  const seenCodes = new Set();
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
   for (let i = 0; i < quantity; i++) {
-    const rand = Math.random().toString(36).substring(2, 7).toUpperCase();
-    const fullCode = `${prefix}-${rand}`;
+    let fullCode = '';
+    do {
+      let rand = '';
+      for (let j = 0; j < 5; j++) {
+        rand += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+      }
+      fullCode = `${prefix}-${rand}`;
+    } while (seenCodes.has(fullCode));
+    seenCodes.add(fullCode);
 
     generatedList.push(fullCode);
     recordsToInsert.push({

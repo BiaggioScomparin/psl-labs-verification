@@ -32,7 +32,8 @@ export default async function handler(req, res) {
     return res.status(201).json({
       batch: createdBatch,
       generatedCodesCount: codes.length,
-      sampleCodes: codes.slice(0, 5)
+      sampleCodes: codes.slice(0, 5),
+      codes
     });
   }
 
