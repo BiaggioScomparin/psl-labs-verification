@@ -38,6 +38,75 @@ const COA_BY_PRODUCT = {
     method: 'HPLC com detecção UV acoplado à espectrometria de massas (LC-MS / LCMS/MS).',
     pdfUrl: '/docs/coa-ghk-cu-100mg.pdf',
     pdfFilename: 'COA-GHK-Cu-100mg-PTL278005.pdf'
+  },
+  'retatrutida-80mg': {
+    reportNo: 'PTL771764',
+    lab: 'Peptiloom · Peptide Reports',
+    receivedDate: '06/11/2026',
+    reportedDate: '09/11/2026',
+    sku: 'RT80',
+    labBatch: 'LOT-GMP-LY9-KC',
+    purity: '99.78% (HPLC-UV)',
+    netContent: '82.64 mg',
+    appearance: 'Pó Liofilizado Branco (White Lyophilized Powder)',
+    identitySummary: 'Confirmado (GLP-3R 80mg)',
+    identity: 'Confirmado · GLP RT (LC-MS)',
+    massPeaks: '[M+4H]⁴⁺ 1183.300 · [M+3H+K]⁴⁺ 1192.800 · [M+3H]³⁺ 1577.400',
+    approval: 'Evan Brooks',
+    method: 'HPLC com detecção UV acoplado à espectrometria de massas (LC-MS / LCMS/MS).',
+    pdfUrl: '/docs/coa-retatrutida-80mg.pdf',
+    pdfFilename: 'COA-Retatrutida-80mg-PTL771764.pdf'
+  },
+  'klow-80mg': {
+    reportNo: 'PTL786441',
+    lab: 'Peptiloom · Peptide Reports',
+    receivedDate: '26/10/2026',
+    reportedDate: '29/10/2026',
+    sku: 'KLOW',
+    labBatch: 'LOT-GZZHG-LXD-KC',
+    purity: '99.73% (HPLC-UV)',
+    netContent: '83.64 mg (Blend 80 mg Nominal)',
+    appearance: 'Pó Liofilizado Azul (Blue Lyophilized Powder)',
+    identity: 'Confirmado · GHK-Cu / KPV / Thymosin Beta-4 / BPC-157',
+    massPeaks: 'Todos os 4 peptídeos confirmados por LC-MS',
+    fentanyl: 'Não Detectado (No Fentanyl Detected)',
+    metals: 'Aprovado (ICP-MS · As, Cd, Pb, Hg abaixo dos limites)',
+    endotoxin: 'Aprovado (USP <85> · ≤1 EU/mL)',
+    microbial: 'Aprovado (PCR · Sem DNA microbiano detectável)',
+    approval: 'Evan Brooks',
+    method: 'HPLC-UV acoplado à espectrometria de massas (LC-MS), ICP-MS (metais pesados), USP <85> LAL (endotoxina) e PCR microbiano.',
+    components: [
+      {
+        name: 'GHK-Cu (Tripeptídeo de Cobre)',
+        nominal: '50 mg',
+        analytical: '52.11 mg',
+        vials: 'Frasco 1: 52.47 mg · Frasco 2: 51.74 mg',
+        role: 'Remodelação dérmica, síntese de colágeno e regeneração tecidual'
+      },
+      {
+        name: 'KPV (Tripeptídeo Lys-Pro-Val)',
+        nominal: '10 mg',
+        analytical: '10.35 mg',
+        vials: 'Frasco 1: 10.47 mg · Frasco 2: 10.23 mg',
+        role: 'Modulação anti-inflamatória derivada do hormônio alfa-MSH'
+      },
+      {
+        name: 'BPC-157 (Pentadecapeptídeo)',
+        nominal: '10 mg',
+        analytical: '10.65 mg',
+        vials: 'Frasco 1: 10.75 mg · Frasco 2: 10.55 mg',
+        role: 'Suporte à recuperação tendínea, articular, muscular e gastrointestinal'
+      },
+      {
+        name: 'Thymosin Beta-4 (TB-500 / Tβ4)',
+        nominal: '10 mg',
+        analytical: '10.53 mg',
+        vials: 'Frasco 1: 10.69 mg · Frasco 2: 10.36 mg',
+        role: 'Migração celular, reparo tecidual e recuperação estrutural'
+      }
+    ],
+    pdfUrl: '/docs/coa-klow-80mg.pdf',
+    pdfFilename: 'COA-KLOW-80mg-PTL786441.pdf'
   }
 };
 
@@ -113,6 +182,8 @@ export default function VerificationPage() {
     const name = (product.name || '').toUpperCase();
     if (COA_BY_PRODUCT[id]) return COA_BY_PRODUCT[id];
     if (name.includes('GHK') && name.includes('100')) return COA_BY_PRODUCT['ghk-cu-100-mg'];
+    if ((name.includes('RETATRUTID') || name.includes('GLP-3R') || name.includes('RT80')) && name.includes('80')) return COA_BY_PRODUCT['retatrutida-80mg'];
+    if (name.includes('KLOW') && name.includes('80')) return COA_BY_PRODUCT['klow-80mg'];
     return null;
   };
 
@@ -405,8 +476,12 @@ export default function VerificationPage() {
                       <strong className="text-sm text-[#145C46] dark:text-emerald-400">{coa.netContent}</strong>
                     </div>
                     <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
-                      <span className="text-[11px] text-slate-500 block">Fentanil</span>
-                      <strong className="text-xs text-slate-900 dark:text-white">{coa.fentanyl}</strong>
+                      <span className="text-[11px] text-slate-500 block">
+                        {coa.fentanyl ? 'Fentanil' : 'Identidade (Resumo)'}
+                      </span>
+                      <strong className="text-xs text-slate-900 dark:text-white">
+                        {coa.fentanyl || coa.identitySummary || 'Confirmado'}
+                      </strong>
                     </div>
                     <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
                       <span className="text-[11px] text-slate-500 block">Identidade (LC-MS)</span>
@@ -422,6 +497,62 @@ export default function VerificationPage() {
                       <strong className="text-xs text-slate-900 dark:text-white">{coa.approval}</strong>
                     </div>
                   </div>
+
+                  {coa.components && coa.components.length > 0 && (
+                    <div className="bg-white dark:bg-slate-900 rounded-xl border border-emerald-200 dark:border-emerald-800/80 p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#145C46] dark:text-emerald-400 uppercase tracking-wider">
+                          Composição Analítica dos Componentes (Blend 4 Peptídeos · 80 mg)
+                        </span>
+                        <span className="text-[11px] text-slate-500 font-mono">
+                          Pureza HPLC-UV: {coa.purity}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        {coa.components.map((comp) => (
+                          <div
+                            key={comp.name}
+                            className="p-3 rounded-lg bg-[#F8FAFC] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <strong className="text-slate-900 dark:text-white">{comp.name}</strong>
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-[#145C46] dark:text-emerald-300 font-bold text-[11px] shrink-0">
+                                {comp.analytical}
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                              Nominal: <strong>{comp.nominal}</strong> · {comp.vials}
+                            </div>
+                            <div className="text-[11px] text-slate-600 dark:text-slate-300">
+                              {comp.role}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      {(coa.metals || coa.endotoxin || coa.microbial) && (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
+                          {coa.metals && (
+                            <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900">
+                              <span className="text-slate-500 block">Metais Pesados</span>
+                              <strong className="text-slate-800 dark:text-slate-200">{coa.metals}</strong>
+                            </div>
+                          )}
+                          {coa.endotoxin && (
+                            <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900">
+                              <span className="text-slate-500 block">Endotoxina</span>
+                              <strong className="text-slate-800 dark:text-slate-200">{coa.endotoxin}</strong>
+                            </div>
+                          )}
+                          {coa.microbial && (
+                            <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900">
+                              <span className="text-slate-500 block">Controle Microbiano</span>
+                              <strong className="text-slate-800 dark:text-slate-200">{coa.microbial}</strong>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Método: {coa.method}
