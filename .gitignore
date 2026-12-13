@@ -17,3 +17,6 @@ pnpm-debug.log*
 # OS Files
 .DS_Store
 Thumbs.db
+
+# Private QR/batch code exports (never expose publicly)
+private-exports/

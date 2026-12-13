@@ -1,38 +1,55 @@
-import { registerScan, getCode, getProductById } from '../../lib/db.js';
+import { registerScan } from '../../lib/db.js';
+import { checkRateLimit, getTrustedClientIp } from '../../lib/rateLimit.js';
+
+const CODE_REGEX = /^[A-Z0-9-]{3,32}$/;
 
 export default async function handler(req, res) {
-  if (req.method !== 'GET' && req.method !== 'POST') {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', ['POST']);
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const code = req.method === 'GET' ? req.query.code : req.body.code;
-  const peek = req.query.peek === 'true'; // peek without incrementing if needed
-
-  if (!code) {
-    return res.status(400).json({ error: 'Código não fornecido' });
-  }
-
-  const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
-  const userAgent = req.headers['user-agent'] || 'Desconhecido';
-
-  if (peek) {
-    const raw = await getCode(code);
-    if (!raw) return res.status(404).json({ found: false });
-    const product = await getProductById(raw.productId);
-    return res.status(200).json({ found: true, ...raw, product });
-  }
-
-  const result = await registerScan(code, {
-    ip: Array.isArray(clientIp) ? clientIp[0] : clientIp.split(',')[0],
-    userAgent: userAgent
-  });
-
-  if (!result || !result.found) {
-    return res.status(404).json({
+  const clientIp = getTrustedClientIp(req);
+  const rl = checkRateLimit(`verify:${clientIp}`, 30, 60_000);
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    return res.status(429).json({
       found: false,
-      message: 'Código inválido ou inexistente'
+      error: 'Muitas tentativas em sequência. Aguarde alguns segundos.'
     });
   }
 
-  return res.status(200).json(result);
+  const rawCode = req.body && typeof req.body === 'object' ? req.body.code : '';
+  if (typeof rawCode !== 'string') {
+    return res.status(400).json({ found: false, error: 'Código inválido' });
+  }
+
+  const cleanCode = rawCode.trim().toUpperCase();
+  if (!CODE_REGEX.test(cleanCode)) {
+    return res.status(400).json({ found: false, error: 'Formato de código inválido' });
+  }
+
+  const userAgent = String(req.headers['user-agent'] || 'Desconhecido').slice(0, 256);
+
+  try {
+    const result = await registerScan(cleanCode, {
+      ip: clientIp,
+      userAgent
+    });
+
+    if (!result || !result.found) {
+      return res.status(404).json({
+        found: false,
+        message: 'Código inválido ou inexistente'
+      });
+    }
+
+    return res.status(200).json(result);
+  } catch (err) {
+    console.error('POST /api/verify error:', err);
+    return res.status(503).json({
+      found: false,
+      error: 'Serviço de verificação temporariamente indisponível'
+    });
+  }
 }

@@ -8,6 +8,7 @@ export default function QRCameraScanner({ isOpen, onClose }) {
   const router = useRouter();
   const { lang } = useLanguage();
   const scannerRef = useRef(null);
+  const hasScannedRef = useRef(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isInitializing, setIsInitializing] = useState(true);
   const [hasTorch, setHasTorch] = useState(false);
@@ -17,6 +18,7 @@ export default function QRCameraScanner({ isOpen, onClose }) {
     if (!isOpen) return;
 
     let html5QrCode = null;
+    hasScannedRef.current = false;
     setIsInitializing(true);
     setErrorMsg('');
 
@@ -88,30 +90,68 @@ export default function QRCameraScanner({ isOpen, onClose }) {
   }, [isOpen]);
 
   const handleScanSuccess = (decodedText, qrInstance) => {
-    if (!decodedText) return;
+    if (!decodedText || hasScannedRef.current) return;
 
-    // Vibrate device if supported
+    const raw = decodedText.trim();
+    let cleanCode = '';
+
+    if (/^https?:\/\//i.test(raw)) {
+      try {
+        const parsed = new URL(raw);
+        const allowedHosts = new Set([
+          'pslverification.vercel.app',
+          'psl-labs-verification.vercel.app',
+          'psl-labs.vercel.app',
+          'localhost',
+          '127.0.0.1',
+          typeof window !== 'undefined' ? window.location.hostname : ''
+        ]);
+        if (!allowedHosts.has(parsed.hostname.toLowerCase())) {
+          setErrorMsg(
+            lang === 'py'
+              ? 'QR Code no pertenece al dominio oficial de PSL LABS.'
+              : 'QR Code não pertence ao domínio oficial da PSL LABS.'
+          );
+          return;
+        }
+        const vMatch = parsed.pathname.match(/\/v\/([^/?#]+)/i);
+        if (vMatch && vMatch[1]) {
+          cleanCode = decodeURIComponent(vMatch[1]);
+        } else if (parsed.searchParams.get('code')) {
+          cleanCode = parsed.searchParams.get('code');
+        }
+      } catch {
+        return;
+      }
+    } else if (raw.includes('/v/')) {
+      const parts = raw.split('/v/');
+      cleanCode = parts[parts.length - 1].split('?')[0].split('#')[0];
+    } else if (raw.includes('code=')) {
+      const match = raw.match(/code=([^&#]+)/);
+      if (match) cleanCode = decodeURIComponent(match[1]);
+    } else {
+      cleanCode = raw;
+    }
+
+    cleanCode = cleanCode.trim().toUpperCase();
+    if (!/^[A-Z0-9-]{3,32}$/.test(cleanCode)) {
+      setErrorMsg(
+        lang === 'py'
+          ? 'Formato de código inválido en el QR escaneado.'
+          : 'Formato de código inválido no QR Code escaneado.'
+      );
+      return;
+    }
+
+    hasScannedRef.current = true;
+
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
       navigator.vibrate(150);
     }
 
-    // Stop camera
     if (qrInstance) {
       qrInstance.stop().then(() => qrInstance.clear()).catch(() => {});
     }
-
-    // Extract code from URL or raw text
-    // E.g.: "https://psl-labs.vercel.app/v/GHK50-8F92K" -> "GHK50-8F92K"
-    let cleanCode = decodedText.trim();
-    if (cleanCode.includes('/v/')) {
-      const parts = cleanCode.split('/v/');
-      cleanCode = parts[parts.length - 1].split('?')[0].split('#')[0];
-    } else if (cleanCode.includes('code=')) {
-      const match = cleanCode.match(/code=([^&]+)/);
-      if (match) cleanCode = match[1];
-    }
-
-    cleanCode = cleanCode.trim();
 
     onClose();
     router.push(`/v/${encodeURIComponent(cleanCode)}`);

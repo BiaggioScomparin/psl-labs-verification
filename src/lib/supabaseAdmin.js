@@ -1,21 +1,20 @@
 import { createClient } from '@supabase/supabase-js';
 
-const DEFAULT_URL = 'https://banco.goib.org';
-const DEFAULT_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzkxMDU1Mzk4LCJleHAiOjE5NDg3MzUzOTh9.nAQCEyt0GxZ1VWY_U2dOQMbysmQxTBCWJJrclJ_I0Pw';
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || DEFAULT_URL;
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || DEFAULT_KEY;
+const isServer = typeof window === 'undefined';
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || '';
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 export const isSupabaseAdminConfigured = Boolean(
-  supabaseUrl && 
-  supabaseKey && 
+  isServer &&
+  supabaseUrl &&
+  supabaseServiceKey &&
   !supabaseUrl.includes('your-project') &&
   supabaseUrl.startsWith('https://')
 );
 
-// Server-side admin client
+// Server-side admin client (never falls back to anon key)
 export const supabaseAdmin = isSupabaseAdminConfigured
-  ? createClient(supabaseUrl, supabaseKey, {
+  ? createClient(supabaseUrl, supabaseServiceKey, {
       auth: {
         persistSession: false,
         autoRefreshToken: false

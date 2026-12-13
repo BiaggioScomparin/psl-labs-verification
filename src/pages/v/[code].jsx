@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Navbar from '../../components/Navbar';
@@ -50,12 +50,28 @@ export default function VerificationPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const lastVerifiedCodeRef = useRef('');
 
   useEffect(() => {
-    if (!code) return;
+    const rawCode = Array.isArray(code) ? code[0] : code;
+    if (!rawCode) return;
+
+    const cleanCode = String(rawCode).trim().toUpperCase();
+    if (!/^[A-Z0-9-]{3,32}$/.test(cleanCode)) {
+      setError(true);
+      setLoading(false);
+      return;
+    }
+
+    if (lastVerifiedCodeRef.current === cleanCode) return;
+    lastVerifiedCodeRef.current = cleanCode;
 
     setLoading(true);
-    fetch(`/api/verify?code=${encodeURIComponent(code)}`)
+    fetch('/api/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: cleanCode })
+    })
       .then(async (res) => {
         if (!res.ok) {
           setError(true);

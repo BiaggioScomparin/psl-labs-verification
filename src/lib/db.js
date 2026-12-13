@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import { supabaseAdmin, isSupabaseAdminConfigured } from './supabaseAdmin.js';
 
 let defaultDb = null;
@@ -445,88 +446,166 @@ export async function registerScan(codeStr, meta = {}) {
   const cleanCode = (codeStr || '').trim().toUpperCase();
   if (!cleanCode) return { found: false };
 
-  const record = await getCode(cleanCode);
-  if (!record) {
+  const safeIp = String(meta.ip || '127.0.0.1').slice(0, 64);
+  const safeUa = String(meta.userAgent || 'Unknown').slice(0, 256);
+
+  if (isSupabaseAdminConfigured && supabaseAdmin) {
+    // 1. Tenta usar RPC transacional atomico (elimina race condition)
+    const { data: rpcData, error: rpcErr } = await supabaseAdmin.rpc('fn_register_code_scan', {
+      p_code: cleanCode,
+      p_ip: safeIp,
+      p_user_agent: safeUa
+    });
+
+    if (!rpcErr && rpcData) {
+      if (!rpcData.found) return { found: false };
+      return {
+        found: true,
+        code: rpcData.code,
+        scanCount: rpcData.scanCount,
+        scan_count: rpcData.scanCount,
+        firstScannedAt: rpcData.firstScannedAt,
+        first_scanned_at: rpcData.firstScannedAt,
+        lastScannedAt: rpcData.lastScannedAt,
+        last_scanned_at: rpcData.lastScannedAt,
+        batchNumber: rpcData.batchNumber,
+        batch_number: rpcData.batchNumber,
+        mfgDate: rpcData.mfgDate,
+        mfg_date: rpcData.mfgDate,
+        expDate: rpcData.expDate,
+        exp_date: rpcData.expDate,
+        status: rpcData.status,
+        product: rpcData.product ? mapProduct(rpcData.product) : null
+      };
+    }
+
+    const rpcMissing =
+      rpcErr &&
+      (rpcErr.code === 'PGRST202' ||
+        rpcErr.code === '42883' ||
+        String(rpcErr.message || '').includes('fn_register_code_scan'));
+
+    if (!rpcMissing && rpcErr) {
+      throw new Error(`Supabase registerScan RPC failed: ${rpcErr.message}`);
+    }
+
+    // 2. Fallback otimista com CAS (Compare-And-Swap) caso o RPC SQL ainda nao tenha sido aplicado
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const record = await getCode(cleanCode);
+      if (!record || (record.status && record.status !== 'active')) {
+        return { found: false };
+      }
+
+      const prevCount = record.scanCount || 0;
+      const nextCount = prevCount + 1;
+      const now = new Date().toISOString();
+      const firstScannedAt = record.firstScannedAt || now;
+      const isAlert = nextCount > 1;
+
+      const { data: updatedRow, error: updErr } = await supabaseAdmin
+        .from('psl_codes')
+        .update({
+          scan_count: nextCount,
+          first_scanned_at: firstScannedAt,
+          last_scanned_at: now
+        })
+        .eq('code', cleanCode)
+        .eq('scan_count', prevCount)
+        .select()
+        .maybeSingle();
+
+      if (updErr) {
+        throw new Error(`Supabase update scan failed: ${updErr.message}`);
+      }
+
+      if (!updatedRow) {
+        // Outro request concorrente alterou scan_count; tentar novamente
+        continue;
+      }
+
+      const scanId = `scan-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+      const { error: scanErr } = await supabaseAdmin.from('psl_scans').insert({
+        id: scanId,
+        code: cleanCode,
+        scanned_at: now,
+        ip: safeIp,
+        user_agent: safeUa,
+        is_alert: isAlert
+      });
+      if (scanErr) {
+        console.error('Supabase insert scan log error:', scanErr.message);
+      }
+
+      const product = await getProductById(record.productId);
+      return {
+        found: true,
+        code: cleanCode,
+        scanCount: nextCount,
+        scan_count: nextCount,
+        firstScannedAt,
+        first_scanned_at: firstScannedAt,
+        lastScannedAt: now,
+        last_scanned_at: now,
+        batchNumber: record.batchNumber,
+        batch_number: record.batchNumber,
+        mfgDate: record.mfgDate,
+        mfg_date: record.mfgDate,
+        expDate: record.expDate,
+        exp_date: record.expDate,
+        status: record.status,
+        product
+      };
+    }
+
+    throw new Error('Concurrent scan conflict retry limit exceeded');
+  }
+
+  // Fallback local apenas para dev sem Supabase configurado
+  const db = loadFallbackDb();
+  const c = db.codes ? db.codes[cleanCode] : null;
+  if (!c || (c.status && c.status !== 'active')) {
     return { found: false };
   }
 
   const now = new Date().toISOString();
-  const scanCount = (record.scanCount || 0) + 1;
-  const firstScannedAt = record.firstScannedAt || now;
-  const lastScannedAt = now;
+  const scanCount = (c.scanCount || 0) + 1;
+  const firstScannedAt = c.firstScannedAt || now;
   const isAlert = scanCount > 1;
+  c.scanCount = scanCount;
+  c.firstScannedAt = firstScannedAt;
+  c.lastScannedAt = now;
 
-  const scanId = `scan-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`;
-  const scanEntry = {
-    id: scanId,
-    code: cleanCode,
-    scanned_at: now,
-    ip: meta.ip || '127.0.0.1',
-    user_agent: meta.userAgent || 'Unknown',
-    is_alert: isAlert
-  };
-
-  if (isSupabaseAdminConfigured && supabaseAdmin) {
-    try {
-      // 1. Update psl_codes
-      await supabaseAdmin
-        .from('psl_codes')
-        .update({
-          scan_count: scanCount,
-          first_scanned_at: firstScannedAt,
-          last_scanned_at: lastScannedAt
-        })
-        .eq('code', cleanCode);
-
-      // 2. Insert into psl_scans
-      await supabaseAdmin
-        .from('psl_scans')
-        .insert(scanEntry);
-    } catch (err) {
-      console.error("Supabase registerScan exception:", err.message);
-    }
-  }
-
-  // Update fallback memoryDb
-  const db = loadFallbackDb();
-  if (db.codes && db.codes[cleanCode]) {
-    db.codes[cleanCode].scanCount = scanCount;
-    if (!db.codes[cleanCode].firstScannedAt) {
-      db.codes[cleanCode].firstScannedAt = firstScannedAt;
-    }
-    db.codes[cleanCode].lastScannedAt = lastScannedAt;
-  }
+  const scanId = `scan-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
   db.scans = db.scans || [];
   db.scans.unshift({
     id: scanId,
     code: cleanCode,
     scannedAt: now,
-    ip: meta.ip || '127.0.0.1',
-    userAgent: meta.userAgent || 'Unknown',
-    isAlert: isAlert
+    ip: safeIp,
+    userAgent: safeUa,
+    isAlert
   });
   if (db.scans.length > 500) db.scans.pop();
   saveFallbackDb(db);
 
-  const product = await getProductById(record.productId);
-
+  const product = await getProductById(c.productId);
   return {
     found: true,
     code: cleanCode,
-    scanCount: scanCount,
+    scanCount,
     scan_count: scanCount,
-    firstScannedAt: firstScannedAt,
+    firstScannedAt,
     first_scanned_at: firstScannedAt,
-    lastScannedAt: lastScannedAt,
-    last_scanned_at: lastScannedAt,
-    batchNumber: record.batchNumber,
-    batch_number: record.batchNumber,
-    mfgDate: record.mfgDate,
-    mfg_date: record.mfgDate,
-    expDate: record.expDate,
-    exp_date: record.expDate,
-    status: record.status,
-    product: product
+    lastScannedAt: now,
+    last_scanned_at: now,
+    batchNumber: c.batchNumber,
+    batch_number: c.batchNumber,
+    mfgDate: c.mfgDate,
+    mfg_date: c.mfgDate,
+    expDate: c.expDate,
+    exp_date: c.expDate,
+    status: c.status || 'active',
+    product
   };
 }
 
@@ -621,8 +700,8 @@ export async function generateBatchCodes(batchId, quantity = 65) {
     let fullCode = '';
     do {
       let rand = '';
-      for (let j = 0; j < 5; j++) {
-        rand += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+      for (let j = 0; j < 8; j++) {
+        rand += alphabet.charAt(crypto.randomInt(alphabet.length));
       }
       fullCode = `${prefix}-${rand}`;
     } while (seenCodes.has(fullCode));
@@ -644,17 +723,14 @@ export async function generateBatchCodes(batchId, quantity = 65) {
   }
 
   if (isSupabaseAdminConfigured && supabaseAdmin) {
-    try {
-      for (let i = 0; i < recordsToInsert.length; i += 50) {
-        const chunk = recordsToInsert.slice(i, i + 50);
-        const { error } = await supabaseAdmin.from('psl_codes').insert(chunk);
-        if (error) {
-          console.error("Supabase generateBatchCodes insert error:", error);
-        }
+    for (let i = 0; i < recordsToInsert.length; i += 50) {
+      const chunk = recordsToInsert.slice(i, i + 50);
+      const { error } = await supabaseAdmin.from('psl_codes').insert(chunk);
+      if (error) {
+        throw new Error(`Supabase generateBatchCodes insert error: ${error.message}`);
       }
-    } catch (err) {
-      console.error("Supabase generateBatchCodes exception:", err);
     }
+    return generatedList;
   }
 
   // Update fallback memoryDb

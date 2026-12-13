@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import QRCameraScanner from './QRCameraScanner';
-import { Lock, Camera, Sun, Moon } from 'lucide-react';
+import { Camera, Sun, Moon } from 'lucide-react';
 
 export default function Navbar() {
   const { lang, changeLang } = useLanguage();
@@ -71,14 +71,6 @@ export default function Navbar() {
             >
               {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
             </button>
-
-            <Link
-              href="/admin"
-              className="hidden sm:inline-flex items-center justify-center p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 transition"
-              title="Painel Administrativo"
-            >
-              <Lock className="w-4 h-4" />
-            </Link>
           </div>
         </div>
       </header>
