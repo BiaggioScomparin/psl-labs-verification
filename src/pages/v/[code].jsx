@@ -107,6 +107,24 @@ const COA_BY_PRODUCT = {
     ],
     pdfUrl: '/docs/coa-klow-80mg.pdf',
     pdfFilename: 'COA-KLOW-80mg-PTL786441.pdf'
+  },
+  'tirzepatida-30mg': {
+    reportNo: 'PTL646845',
+    lab: 'Peptiloom · Peptide Reports',
+    receivedDate: '16/10/2026',
+    reportedDate: '19/10/2026',
+    sku: 'TR30',
+    labBatch: 'LOT-4K-LXD-01',
+    purity: '99.70% (HPLC-UV)',
+    netContent: '32.90 mg',
+    appearance: 'Pó Liofilizado Branco (White Lyophilized Powder)',
+    identitySummary: 'Confirmado (GLP-2T 30mg)',
+    identity: 'Confirmado · GLP TZ (LC-MS)',
+    massPeaks: '[M+4H]⁴⁺ 1203.900 · [M+3H+K]⁴⁺ 1213.300 · [M+3H]³⁺ 1604.700',
+    approval: 'Evan Brooks',
+    method: 'HPLC com detecção UV acoplado à espectrometria de massas (LC-MS / LCMS/MS).',
+    sha256: '60fa44aef3fc2c016500e565ff64bb6d0991577bad1d08acc4c11a8c12767ed2',
+    verifyUrl: 'https://verify.peptiloom.com/tests/TR30_KHCPQDE97X36?a=LOT-4K-LXD-01'
   }
 };
 
@@ -184,6 +202,7 @@ export default function VerificationPage() {
     if (name.includes('GHK') && name.includes('100')) return COA_BY_PRODUCT['ghk-cu-100-mg'];
     if ((name.includes('RETATRUTID') || name.includes('GLP-3R') || name.includes('RT80')) && name.includes('80')) return COA_BY_PRODUCT['retatrutida-80mg'];
     if (name.includes('KLOW') && name.includes('80')) return COA_BY_PRODUCT['klow-80mg'];
+    if ((name.includes('TIRZEPATID') || name.includes('GLP-2T') || name.includes('TR30')) && name.includes('30')) return COA_BY_PRODUCT['tirzepatida-30mg'];
     return null;
   };
 
@@ -445,24 +464,38 @@ export default function VerificationPage() {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <a
-                        href={coa.pdfUrl}
-                        download={coa.pdfFilename}
-                        className="inline-flex items-center gap-2 bg-[#145C46] hover:bg-[#0f4a38] text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition shadow-xs"
-                      >
-                        <Download className="w-4 h-4" />
-                        <span>Baixar Laudo CoA (PDF)</span>
-                      </a>
-                      <a
-                        href={coa.pdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 bg-white dark:bg-slate-900 hover:bg-slate-50 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-semibold text-xs px-3 py-2.5 rounded-xl transition"
-                        title="Abrir PDF em nova aba"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Abrir</span>
-                      </a>
+                      {coa.pdfUrl ? (
+                        <>
+                          <a
+                            href={coa.pdfUrl}
+                            download={coa.pdfFilename}
+                            className="inline-flex items-center gap-2 bg-[#145C46] hover:bg-[#0f4a38] text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition shadow-xs"
+                          >
+                            <Download className="w-4 h-4" />
+                            <span>Baixar Laudo CoA (PDF)</span>
+                          </a>
+                          <a
+                            href={coa.pdfUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 bg-white dark:bg-slate-900 hover:bg-slate-50 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-semibold text-xs px-3 py-2.5 rounded-xl transition"
+                            title="Abrir PDF em nova aba"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>Abrir</span>
+                          </a>
+                        </>
+                      ) : coa.verifyUrl ? (
+                        <a
+                          href={coa.verifyUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 bg-[#145C46] hover:bg-[#0f4a38] text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition shadow-xs"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                          <span>Ver Laudo Oficial (Peptiloom)</span>
+                        </a>
+                      ) : null}
                     </div>
                   </div>
 
@@ -556,12 +589,17 @@ export default function VerificationPage() {
 
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Método: {coa.method}
+                    {coa.sha256 && (
+                      <span className="block font-mono text-[10px] mt-1 break-all">
+                        SHA-256 Original: {coa.sha256}
+                      </span>
+                    )}
                   </p>
                 </div>
               )}
 
               <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
-                {coa ? (
+                {coa?.pdfUrl ? (
                   <a
                     href={coa.pdfUrl}
                     download={coa.pdfFilename}
@@ -569,6 +607,16 @@ export default function VerificationPage() {
                   >
                     <FileText className="w-4 h-4" />
                     <span>Baixar Laudo CoA ({coa.reportNo})</span>
+                  </a>
+                ) : coa?.verifyUrl ? (
+                  <a
+                    href={coa.verifyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-[#145C46] dark:text-emerald-400 hover:underline"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    <span>Consultar Laudo Original ({coa.reportNo})</span>
                   </a>
                 ) : (
                   <span className="inline-flex items-center gap-2 text-xs text-slate-500">
