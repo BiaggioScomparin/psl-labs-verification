@@ -125,6 +125,24 @@ const COA_BY_PRODUCT = {
     method: 'HPLC com detecção UV acoplado à espectrometria de massas (LC-MS / LCMS/MS).',
     sha256: '60fa44aef3fc2c016500e565ff64bb6d0991577bad1d08acc4c11a8c12767ed2',
     verifyUrl: 'https://verify.peptiloom.com/tests/TR30_KHCPQDE97X36?a=LOT-4K-LXD-01'
+  },
+  'retatrutida-60mg': {
+    reportNo: 'PTL257435',
+    lab: 'Peptiloom · Peptide Reports',
+    receivedDate: '29/10/2026',
+    reportedDate: '01/11/2026',
+    sku: 'RT60',
+    labBatch: 'LOT-4LY1-01',
+    purity: '99.74% (HPLC-UV)',
+    netContent: '61.92 mg',
+    appearance: 'Pó Liofilizado Branco (White Lyophilized Powder)',
+    identitySummary: 'Confirmado (GLP-3R 60mg)',
+    identity: 'Confirmado · GLP RT (LC-MS)',
+    massPeaks: '[M+4H]⁴⁺ 1183.300 · [M+3H+K]⁴⁺ 1192.800 · [M+3H]³⁺ 1577.400',
+    approval: 'Evan Brooks',
+    method: 'HPLC com detecção UV acoplado à espectrometria de massas (LC-MS / LCMS/MS).',
+    pdfUrl: '/docs/coa-retatrutida-60mg.pdf',
+    pdfFilename: 'COA-Retatrutida-60mg-PTL257435.pdf'
   }
 };
 
@@ -201,6 +219,7 @@ export default function VerificationPage() {
     if (COA_BY_PRODUCT[id]) return COA_BY_PRODUCT[id];
     if (name.includes('GHK') && name.includes('100')) return COA_BY_PRODUCT['ghk-cu-100-mg'];
     if ((name.includes('RETATRUTID') || name.includes('GLP-3R') || name.includes('RT80')) && name.includes('80')) return COA_BY_PRODUCT['retatrutida-80mg'];
+    if ((name.includes('RETATRUTID') || name.includes('GLP-3R') || name.includes('RT60')) && name.includes('60')) return COA_BY_PRODUCT['retatrutida-60mg'];
     if (name.includes('KLOW') && name.includes('80')) return COA_BY_PRODUCT['klow-80mg'];
     if ((name.includes('TIRZEPATID') || name.includes('GLP-2T') || name.includes('TR30')) && name.includes('30')) return COA_BY_PRODUCT['tirzepatida-30mg'];
     return null;
